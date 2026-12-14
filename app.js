@@ -21,7 +21,7 @@
   let state = loadState();
 
   function defaultState() {
-    return { version: 3, projects: [], team: [], snapshots: [], monthlySettings: [], memberSalarySettings: [], operatingSnapshots: [], closedMonths: [], createdAt: new Date().toISOString() };
+    return { version: 3, projects: [], team: [], snapshots: [], monthlySettings: [], memberSalarySettings: [], operatingSnapshots: [], closedMonths: [], deletedProjects: [], createdAt: new Date().toISOString() };
   }
 
   function loadState() {
@@ -569,8 +569,12 @@
     $("#projectNet").textContent = money.format(m.net);
     $("#projectMargin").textContent = pct(m.margin);
     $("#projectCount").textContent = state.projects.length;
-
+    const deletedCount = Array.isArray(state.deletedProjects) ? state.deletedProjects.length : 0;
+    $("#restoreDeletedProjectsBtn").textContent = "Кошик (" + deletedCount + ")";
+    $("#restoreDeletedProjectsBtn").disabled = !deletedCount;
     $("#projectsEmpty").hidden = state.projects.length > 0;
+    $("#projectsFilterEmpty").hidden = !state.projects.length || projects.length > 0;
+    const amount = value => Number.isInteger(n(value)) ? money.format(n(value)) : money2.format(n(value));
     $("#projectsTable").innerHTML = projects.map(p => {
       const terms = settingsForProjectMonth(p, selectedMonth);
       const savedRow = activeRows.find(row => row.projectId === p.id);
@@ -578,23 +582,23 @@
       const targetologists = normalizeTargetologists(source);
       const targetSalary = targetologists.reduce((sum,item)=>sum+n(item.salary),0);
       const e = savedRow || computeEconomics(terms.monthlyFee,targetSalary,terms.performancePct,terms.leadPct);
-      const performance = getMember(source.performanceId);
-      const lead = getMember(source.leadManagerId);
-      const roleCell = (member, salary, detail = "") =>
-        '<div class="project-role-person"><strong>' + esc(member?.name || "Unassigned") + '</strong><span>' + money.format(salary) + (detail ? ' · ' + detail : '') + '</span></div>';
-      const targetCell = targetologists.length
-        ? '<div class="project-target-list">' + targetologists.map(item => {
-            const member = getMember(item.memberId);
-            return '<div class="project-role-person"><strong>' + esc(member?.name || "Unassigned") + '</strong><span>' + money.format(item.salary) + ' · fixed</span></div>';
-          }).join("") + '<div class="target-total-line">Total ' + money.format(targetSalary) + '</div></div>'
-        : '<div class="project-role-person"><strong>Unassigned</strong><span>' + money.format(0) + '</span></div>';
       const ended = Boolean(p.inactiveFrom && selectedMonth >= p.inactiveFrom);
       const ending = Boolean(p.inactiveFrom && selectedMonth < p.inactiveFrom);
       const statusLabel = ended ? "ended" : (ending ? "ending" : p.status);
-      const statusSub = p.inactiveFrom
-        ? '<span class="project-end-note">' + (ended ? 'Ended from ' : 'Ends from ') + esc(monthLabel(p.inactiveFrom)) + '</span>'
-        : '';
-      return '<tr><td><div class="project-name-cell"><span class="project-initial">' + esc(initials(p.name)) + '</span><div><strong>' + esc(p.name) + '</strong><br><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div></div></td><td><strong>' + money.format(e.revenue) + '</strong></td><td>' + targetCell + '</td><td>' + roleCell(performance,e.performanceSalary,pct(e.performancePct)) + '</td><td>' + roleCell(lead,e.leadSalary,pct(e.leadPct)) + '</td><td>' + money.format(e.totalPayroll) + '</td><td><strong>' + money.format(e.agencyNet) + '</strong></td><td>' + pct(e.margin) + '</td><td><div class="row-actions"><button class="small-icon-btn" data-edit-project="' + p.id + '" aria-label="Edit">···</button></div></td></tr>';
+      const statusSub = p.inactiveFrom ? '<span class="project-end-note">' + (ended ? 'Ended from ' : 'Ends from ') + esc(monthLabel(p.inactiveFrom)) + '</span>' : '';
+      const roleLine = (role,id,salary) => id
+        ? '<div class="project-compact-pay-row"><div><span>ЗП: ' + esc(role) + '</span><strong>' + esc(getMember(id)?.name || "Спеціаліст видалений") + '</strong></div><b>' + amount(salary) + '</b></div>' : '';
+      const roles = targetologists.map(t => roleLine("Таргетолог",t.memberId,t.salary)).join("")
+        + roleLine("Перформенс-маркетолог",source.performanceId,e.performanceSalary)
+        + roleLine("Менеджер",source.leadManagerId,e.leadSalary);
+      return '<article class="project-compact-card">'
+        + '<div class="project-compact-head"><span class="project-initial">' + esc(initials(p.name)) + '</span><div class="project-compact-title"><h3>' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div>'
+        + '<button type="button" class="small-icon-btn" data-edit-project="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">···</button></div>'
+        + '<div class="project-compact-metrics"><div><span>Основний чек</span><strong>' + amount(e.revenue) + '</strong></div>'
+        + '<div title="Прибуток проєкту після його зарплат, до загальних витрат компанії"><span>Чиста прибутковість</span><strong class="' + (n(e.agencyNet)<0?"negative":"") + '">' + amount(e.agencyNet) + '</strong><small>Маржа ' + pct(e.margin) + '</small></div></div>'
+        + (!savedRow ? '<p class="project-compact-note">Умови проєкту · не входить до підсумків місяця</p>' : '')
+        + (roles ? '<div class="project-compact-pay">' + roles + '</div>' : '')
+        + '<div class="project-compact-footer"><span>ЗП за проєкт · разом</span><strong>' + amount(e.totalPayroll) + '</strong></div></article>';
     }).join("");
   }
 
@@ -958,24 +962,116 @@
     saveState();closeProjectModal();render();
   }
 
+  // Write first, then update in-memory state. A quota error cannot erase a project.
+  function commitProjectRecovery(next) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      state = next;
+      return true;
+    } catch {
+      showToast("Не вдалося зберегти дані. Нічого не змінено.");
+      return false;
+    }
+  }
+
+  function projectBundle(project, source) {
+    // All persisted values are JSON records; clone independently of the source.
+    return JSON.parse(JSON.stringify({
+      project,
+      monthlySettings: (source.monthlySettings || []).filter(x=>x.projectId===project.id),
+      snapshots: (source.snapshots || []).filter(x=>x.projectId===project.id)
+    }));
+  }
+
+  function validProjectBundle(bundle) {
+    const project = bundle?.project;
+    return project && typeof project.id === "string" && project.id && typeof project.name === "string" &&
+      Array.isArray(bundle.monthlySettings) && Array.isArray(bundle.snapshots) &&
+      bundle.monthlySettings.every(x=>x && x.projectId===project.id && typeof x.effectiveMonth==="string") &&
+      bundle.snapshots.every(x=>x && x.projectId===project.id && typeof x.month==="string");
+  }
+
+  function mergeProjectBundles(base,bundles) {
+    const used = new Set([...base.projects.map(x=>x.id), ...base.monthlySettings.map(x=>x.projectId), ...base.snapshots.map(x=>x.projectId)]);
+    const projects = [], monthlySettings = [], snapshots = [];
+    for (const bundle of bundles) {
+      if (!validProjectBundle(bundle) || used.has(bundle.project.id)) continue;
+      used.add(bundle.project.id);
+      projects.push(bundle.project);
+      monthlySettings.push(...bundle.monthlySettings);
+      snapshots.push(...bundle.snapshots);
+    }
+    const restored = new Set(projects.map(p=>p.id));
+    return { restored, next: { ...base,
+      projects:[...base.projects,...projects],
+      monthlySettings:[...base.monthlySettings,...monthlySettings],
+      snapshots:[...base.snapshots,...snapshots],
+      deletedProjects:(Array.isArray(base.deletedProjects)?base.deletedProjects:[]).filter(b=>!restored.has(b?.project?.id))
+    }};
+  }
+
   function deleteProject() {
     const id=$("#projectId").value;if(!id)return;
     const p=state.projects.find(x=>x.id===id);
-    showConfirm(
-      "Delete project permanently?",
-      "This fully deletes the project, its monthly settings and all historical snapshots. Use End collaboration if you want to keep history.",
+    if(!p)return;
+    showConfirm("Перемістити проєкт у кошик?",
+      "Проєкт і його історія зникнуть із фінансових підсумків, але залишаться в кошику для відновлення.",
       ()=>{
-        state.projects=state.projects.filter(x=>x.id!==id);
-        state.monthlySettings=state.monthlySettings.filter(x=>x.projectId!==id);
-        state.snapshots=state.snapshots.filter(x=>x.projectId!==id);
-        saveState();
-        closeProjectModal();
-        hideConfirm();
-        render();
-        showToast((p?.name||"Project")+" permanently deleted");
-      },
-      "Delete permanently"
-    );
+        const current=state.projects.find(x=>x.id===id);
+        if(!current){hideConfirm();return;}
+        const entry={...projectBundle(current,state),deletedAt:new Date().toISOString()};
+        const next={...state,
+          deletedProjects:[...(Array.isArray(state.deletedProjects)?state.deletedProjects:[]).filter(b=>b?.project?.id!==id),entry],
+          projects:state.projects.filter(x=>x.id!==id),
+          monthlySettings:state.monthlySettings.filter(x=>x.projectId!==id),
+          snapshots:state.snapshots.filter(x=>x.projectId!==id)
+        };
+        if(!commitProjectRecovery(next))return;
+        closeProjectModal();hideConfirm();render();
+        showToast((current.name||"Проєкт")+" переміщено в кошик");
+      },"У кошик");
+  }
+
+  function restoreProjectTrash() {
+    const entries=Array.isArray(state.deletedProjects)?state.deletedProjects:[];
+    const preview=mergeProjectBundles(state,entries);
+    if(!preview.restored.size){showToast("Немає проєктів для безпечного відновлення");return;}
+    showConfirm("Відновити проєкти з кошика?",
+      "Буде відновлено "+preview.restored.size+" проєктів разом із їхніми ставками та історією. Інші дані не зміняться.",
+      ()=>{
+        const result=mergeProjectBundles(state,Array.isArray(state.deletedProjects)?state.deletedProjects:[]);
+        if(!result.restored.size){hideConfirm();return;}
+        if(!commitProjectRecovery(result.next))return;
+        hideConfirm();render();showToast("Відновлено проєктів: "+result.restored.size);
+      },"Відновити");
+  }
+
+  function recoverProjectsFromBackup(file) {
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onerror=()=>showToast("Не вдалося прочитати резервну копію");
+    reader.onload=()=>{
+      try {
+        const backup=JSON.parse(reader.result);
+        if(!backup || !Array.isArray(backup.projects) || !Array.isArray(backup.snapshots) ||
+           (backup.monthlySettings!=null && !Array.isArray(backup.monthlySettings)))throw Error("Invalid backup");
+        const bundles=backup.projects.map(p=>projectBundle(p,backup));
+        if(!bundles.every(validProjectBundle))throw Error("Invalid projects");
+        const preview=mergeProjectBundles(state,bundles);
+        if(!preview.restored.size){showToast("У копії немає відсутніх проєктів");return;}
+        const names=preview.next.projects.filter(p=>preview.restored.has(p.id)).map(p=>p.name);
+        const list=names.slice(0,8).join(", ")+(names.length>8?" та інші":"");
+        showConfirm("Відновити відсутні проєкти?",
+          "Знайдено "+names.length+": "+list+". Відновляться ставки та історія на дату копії. Існуючі проєкти, команда й налаштування не будуть перезаписані. Перевірте призначення спеціалістів після відновлення.",
+          ()=>{
+            const result=mergeProjectBundles(state,bundles);
+            if(!result.restored.size){hideConfirm();return;}
+            if(!commitProjectRecovery(result.next))return;
+            hideConfirm();render();showToast("Відновлено проєктів: "+result.restored.size);
+          },"Відновити");
+      }catch{showToast("Некоректний файл резервної копії");}
+    };
+    reader.readAsText(file);
   }
 
   function archiveProjectHistory(project, inactiveFrom) {
@@ -1422,6 +1518,8 @@
     $$(".end-option").forEach(opt=>opt.classList.toggle("selected",$('input',opt)?.checked));
   }));
   $("#projectStatusFilter").addEventListener("change",renderProjects);
+  $("#restoreDeletedProjectsBtn").addEventListener("click",restoreProjectTrash);
+  $("#restoreProjectsInput").addEventListener("change",e=>{recoverProjectsFromBackup(e.target.files[0]);e.target.value="";});
   $("#addMemberBtn").addEventListener("click",()=>openMemberModal());
   document.querySelectorAll("[data-close-adjustment]").forEach(x=>x.addEventListener("click",closeAdjustmentModal));
   $("#adjustmentForm").addEventListener("submit",submitAdjustment);

@@ -868,3 +868,36 @@ body:before{
   .employee-fixed-row{flex-wrap:wrap}
   .employee-fixed-row .employee-rate-btn{width:100%}
 }
+
+
+/* Compact project cards — Projects view only */
+#view-projects .project-recovery-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 10px}
+#view-projects .project-recovery-toolbar>span{color:#c7cbd1;font-size:12px;font-weight:700}
+#view-projects .project-recovery-toolbar>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#view-projects .project-recovery-toolbar .btn{min-height:32px;height:auto;display:inline-flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer}
+#view-projects .project-recovery-toolbar .btn:disabled{opacity:.4;cursor:default}
+#view-projects .projects-compact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;align-items:start}
+#view-projects .projects-compact-grid:empty{display:none}
+#view-projects .project-compact-card{min-width:0;border:1px solid var(--line);background:#0c0e11;border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:12px;transition:border-color .18s ease}
+#view-projects .project-compact-card:hover{border-color:#454950}
+#view-projects .project-compact-head{display:flex;gap:9px;align-items:flex-start;min-width:0}
+#view-projects .project-compact-head .project-initial{flex:0 0 30px;width:30px;height:30px}
+#view-projects .project-compact-head .small-icon-btn{flex:0 0 28px;margin-left:auto}
+#view-projects .project-compact-title{min-width:0;flex:1}
+#view-projects .project-compact-title h3{font-size:13px;line-height:1.35;margin:0 0 4px;color:#f4f5f7;font-weight:750;overflow-wrap:anywhere}
+#view-projects .project-compact-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#view-projects .project-compact-metrics>div+div{border-left:1px solid var(--line);padding-left:10px}
+#view-projects .project-compact-metrics span{font-size:10px;color:#949aa5;display:block;line-height:1.3}
+#view-projects .project-compact-metrics strong{font-size:clamp(19px,2vw,27px);font-weight:800;display:block;margin-top:5px;letter-spacing:-.045em;line-height:1.1;color:#f6f7f8;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#view-projects .project-compact-metrics strong.negative{color:var(--bad)}
+#view-projects .project-compact-metrics small{font-size:9px;color:#949aa5;display:block;margin-top:4px}
+#view-projects .project-compact-pay{display:grid;gap:7px}
+#view-projects .project-compact-pay-row{display:flex;justify-content:space-between;align-items:center;gap:9px;min-width:0;padding:7px 9px;border:1px solid rgba(255,255,255,.055);border-radius:8px;background:rgba(255,255,255,.025)}
+#view-projects .project-compact-pay-row>div{min-width:0}
+#view-projects .project-compact-pay-row span{font-size:9px;display:block;color:#9399a3;line-height:1.3}
+#view-projects .project-compact-pay-row strong{font-size:11px;display:block;color:#f0f2f6;margin-top:3px;overflow-wrap:anywhere}
+#view-projects .project-compact-pay-row b{font-size:12px;color:#f2f3f5;font-variant-numeric:tabular-nums;flex-shrink:0}
+#view-projects .project-compact-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#9399a3;font-size:10px}
+#view-projects .project-compact-footer strong{color:#e1e4e8;font-size:11px;font-variant-numeric:tabular-nums}
+#view-projects .project-compact-note{font-size:9px;color:#a0a5ae;margin:0;line-height:1.45}
+@media(max-width:480px){#view-projects .project-compact-card{padding:11px}#view-projects .project-compact-metrics strong{font-size:23px}#view-projects .project-recovery-toolbar{align-items:flex-start}}

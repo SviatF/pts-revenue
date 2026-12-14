@@ -92,3 +92,7 @@ there is no arbitrary allocation of shared salaries across clients.
 Other expenses such as rent, software subscriptions, and taxes are **not** included in
 Agency net unless added to the financial model separately.
 
+
+## Compact Projects view and recovery
+
+Projects display responsive cards with the fee, project contribution before shared operating expenses, margin and assigned specialists' salaries. The summary KPIs and financial formulas are unchanged. Delete moves the entire project bundle (project, monthly terms and snapshots) to local trash, excluding it from active calculations. Restore the trash or recover missing project IDs with their terms and snapshots from an older JSON backup without replacing existing projects or team records. Data deleted before this update requires an old backup or browser copy. No server persistence was added.
