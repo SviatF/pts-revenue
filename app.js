@@ -581,6 +581,12 @@
       const scale = main.length >= 10 ? " amount-xs" : main.length >= 8 ? " amount-sm" : "";
       return '<strong class="project-amount' + scale + (n(value)<0?" negative":"") + '" title="' + esc(formatted) + '"><span>' + esc(main) + '</span>' + (cents ? '<span class="project-cents">.' + esc(cents) + '</span>' : '') + '</strong>';
     };
+    const palettes = ["violet","cyan","emerald","rose","amber","indigo","teal","peach"];
+    const projectTone = id => {
+      let hash = 0;
+      for (const ch of String(id)) hash = (Math.imul(hash,31) + ch.charCodeAt(0)) >>> 0;
+      return palettes[hash % palettes.length];
+    };
     $("#projectsTable").innerHTML = projects.map(p => {
       const terms = settingsForProjectMonth(p, selectedMonth);
       const savedRow = activeRows.find(row => row.projectId === p.id);
@@ -597,14 +603,16 @@
       const roles = targetologists.map(t => roleLine("Таргетолог",t.memberId,t.salary)).join("")
         + roleLine("Перформенс-маркетолог",source.performanceId,e.performanceSalary)
         + roleLine("Менеджер",source.leadManagerId,e.leadSalary);
-      return '<article class="project-compact-card">'
-        + '<div class="project-compact-head"><div class="project-compact-title"><h3 title="' + esc(p.name) + '">' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div>'
+      const margin = Math.max(0,Math.min(100,n(e.margin)));
+      const tone = projectTone(p.id || p.name);
+      return '<article class="project-compact-card project-tone-' + tone + '">'
+        + '<div class="project-compact-head"><span class="project-card-monogram" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="project-compact-title"><h3 title="' + esc(p.name) + '">' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div>'
         + '<button type="button" class="small-icon-btn" data-edit-project="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">···</button></div>'
         + '<div class="project-compact-metrics"><div class="project-metric"><span class="project-metric-label">Основний чек</span>' + amountHTML(e.revenue) + '</div>'
         + '<div class="project-metric" title="Прибуток проєкту після його зарплат, до загальних витрат компанії"><span class="project-metric-label">Чиста прибутковість</span>' + amountHTML(e.agencyNet) + '</div></div>'
         + (!savedRow ? '<p class="project-compact-note">Умови проєкту · не входить до підсумків місяця</p>' : '')
         + (roles ? '<div class="project-compact-pay">' + roles + '</div>' : '')
-        + '<div class="project-compact-footer"><span>ЗП разом <strong>' + amount(e.totalPayroll) + '</strong></span><span class="project-card-margin' + (n(e.margin)<0?' negative':'') + '">Маржа <strong>' + pct(e.margin) + '</strong></span></div></article>';
+        + '<div class="project-compact-footer"><div class="project-footer-values"><span>ЗП разом <strong>' + amount(e.totalPayroll) + '</strong></span><span class="project-card-margin' + (n(e.margin)<0?' negative':'') + '">Маржа <strong>' + pct(e.margin) + '</strong></span></div><div class="project-margin-track" aria-hidden="true"><i style="width:' + margin + '%"></i></div></div></article>';
     }).join("");
   }
 
