@@ -575,6 +575,12 @@
     $("#projectsEmpty").hidden = state.projects.length > 0;
     $("#projectsFilterEmpty").hidden = !state.projects.length || projects.length > 0;
     const amount = value => Number.isInteger(n(value)) ? money.format(n(value)) : money2.format(n(value));
+    const amountHTML = value => {
+      const formatted = amount(value);
+      const [main, cents] = formatted.split(".");
+      const scale = main.length >= 10 ? " amount-xs" : main.length >= 8 ? " amount-sm" : "";
+      return '<strong class="project-amount' + scale + (n(value)<0?" negative":"") + '" title="' + esc(formatted) + '"><span>' + esc(main) + '</span>' + (cents ? '<span class="project-cents">.' + esc(cents) + '</span>' : '') + '</strong>';
+    };
     $("#projectsTable").innerHTML = projects.map(p => {
       const terms = settingsForProjectMonth(p, selectedMonth);
       const savedRow = activeRows.find(row => row.projectId === p.id);
@@ -587,18 +593,18 @@
       const statusLabel = ended ? "ended" : (ending ? "ending" : p.status);
       const statusSub = p.inactiveFrom ? '<span class="project-end-note">' + (ended ? 'Ended from ' : 'Ends from ') + esc(monthLabel(p.inactiveFrom)) + '</span>' : '';
       const roleLine = (role,id,salary) => id
-        ? '<div class="project-compact-pay-row"><div><span>ЗП: ' + esc(role) + '</span><strong>' + esc(getMember(id)?.name || "Спеціаліст видалений") + '</strong></div><b>' + amount(salary) + '</b></div>' : '';
+        ? '<div class="project-compact-pay-row"><div class="project-pay-person"><span class="project-pay-role">ЗП: ' + esc(role) + '</span><strong>' + esc(getMember(id)?.name || "Спеціаліст видалений") + '</strong></div><b>' + amount(salary) + '</b></div>' : '';
       const roles = targetologists.map(t => roleLine("Таргетолог",t.memberId,t.salary)).join("")
         + roleLine("Перформенс-маркетолог",source.performanceId,e.performanceSalary)
         + roleLine("Менеджер",source.leadManagerId,e.leadSalary);
       return '<article class="project-compact-card">'
-        + '<div class="project-compact-head"><span class="project-initial">' + esc(initials(p.name)) + '</span><div class="project-compact-title"><h3>' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div>'
+        + '<div class="project-compact-head"><div class="project-compact-title"><h3 title="' + esc(p.name) + '">' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div>'
         + '<button type="button" class="small-icon-btn" data-edit-project="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">···</button></div>'
-        + '<div class="project-compact-metrics"><div><span>Основний чек</span><strong>' + amount(e.revenue) + '</strong></div>'
-        + '<div title="Прибуток проєкту після його зарплат, до загальних витрат компанії"><span>Чиста прибутковість</span><strong class="' + (n(e.agencyNet)<0?"negative":"") + '">' + amount(e.agencyNet) + '</strong><small>Маржа ' + pct(e.margin) + '</small></div></div>'
+        + '<div class="project-compact-metrics"><div class="project-metric"><span class="project-metric-label">Основний чек</span>' + amountHTML(e.revenue) + '</div>'
+        + '<div class="project-metric" title="Прибуток проєкту після його зарплат, до загальних витрат компанії"><span class="project-metric-label">Чиста прибутковість</span>' + amountHTML(e.agencyNet) + '</div></div>'
         + (!savedRow ? '<p class="project-compact-note">Умови проєкту · не входить до підсумків місяця</p>' : '')
         + (roles ? '<div class="project-compact-pay">' + roles + '</div>' : '')
-        + '<div class="project-compact-footer"><span>ЗП за проєкт · разом</span><strong>' + amount(e.totalPayroll) + '</strong></div></article>';
+        + '<div class="project-compact-footer"><span>ЗП разом <strong>' + amount(e.totalPayroll) + '</strong></span><span class="project-card-margin' + (n(e.margin)<0?' negative':'') + '">Маржа <strong>' + pct(e.margin) + '</strong></span></div></article>';
     }).join("");
   }
 
