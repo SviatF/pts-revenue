@@ -568,8 +568,9 @@
     return "no-revenue";
   }
 
-  function comparePortfolioMargin(a,b) {
-    return n(b.e.margin)-n(a.e.margin)
+  function comparePortfolioRevenue(a,b) {
+    return n(b.e.revenue)-n(a.e.revenue)
+      || n(b.e.margin)-n(a.e.margin)
       || n(b.e.agencyNet)-n(a.e.agencyNet)
       || String(a.p.name||"").localeCompare(String(b.p.name||""),"uk",{sensitivity:"base",numeric:true})
       || String(a.p.id).localeCompare(String(b.p.id));
@@ -628,7 +629,7 @@
       const targetSalary = targetologists.reduce((sum,item)=>sum+n(item.salary),0);
       const e = savedRow || computeEconomics(terms.monthlyFee,targetSalary,terms.performancePct,terms.leadPct);
       return {p,savedRow,source,targetologists,e};
-    }).sort(comparePortfolioMargin);
+    }).sort(comparePortfolioRevenue);
     $("#projectsTable").innerHTML = sortedProjects.map(({p,savedRow,source,targetologists,e}) => {
       const category=categories.get(p.id);
       const inactiveFrom=inferredInactiveFrom(p);
