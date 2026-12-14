@@ -577,7 +577,7 @@
     const projects = allProjects.filter(p=>filter==="all" || categories.get(p.id)===filter);
     const counts = {"all":allProjects.length,"active":0,"paused":0,"churned":0,"no-revenue":0};
     for(const category of categories.values()) counts[category]++;
-    $("[data-project-filter]").forEach(btn=>{
+    $$("[data-project-filter]").forEach(btn=>{
       const key=btn.dataset.projectFilter;
       const isSelected=key===filter;
       btn.classList.toggle("selected",isSelected);
@@ -1560,7 +1560,7 @@
   $$('input[name="endCollaborationMode"]').forEach(r=>r.addEventListener("change",()=>{
     $$(".end-option").forEach(opt=>opt.classList.toggle("selected",$('input',opt)?.checked));
   }));
-  $("[data-project-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+  $$("[data-project-filter]").forEach(btn=>btn.addEventListener("click",()=>{
     projectStatusFilter=btn.dataset.projectFilter;
     renderProjects();
   }));
