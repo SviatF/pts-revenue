@@ -568,6 +568,13 @@
     return "no-revenue";
   }
 
+  function comparePortfolioMargin(a,b) {
+    return n(b.e.margin)-n(a.e.margin)
+      || n(b.e.agencyNet)-n(a.e.agencyNet)
+      || String(a.p.name||"").localeCompare(String(b.p.name||""),"uk",{sensitivity:"base",numeric:true})
+      || String(a.p.id).localeCompare(String(b.p.id));
+  }
+
   function renderProjects() {
     const activeRows = rowsForMonth(selectedMonth);
     const rowByProject = new Map(activeRows.map(row=>[row.projectId,row]));
@@ -613,13 +620,16 @@
       for (const ch of String(id)) hash = (Math.imul(hash,31) + ch.charCodeAt(0)) >>> 0;
       return palettes[hash % palettes.length];
     };
-    $("#projectsTable").innerHTML = projects.map(p => {
+    const sortedProjects = projects.map(p => {
       const terms = settingsForProjectMonth(p, selectedMonth);
       const savedRow = rowByProject.get(p.id);
       const source = savedRow || terms;
       const targetologists = normalizeTargetologists(source);
       const targetSalary = targetologists.reduce((sum,item)=>sum+n(item.salary),0);
       const e = savedRow || computeEconomics(terms.monthlyFee,targetSalary,terms.performancePct,terms.leadPct);
+      return {p,savedRow,source,targetologists,e};
+    }).sort(comparePortfolioMargin);
+    $("#projectsTable").innerHTML = sortedProjects.map(({p,savedRow,source,targetologists,e}) => {
       const category=categories.get(p.id);
       const inactiveFrom=inferredInactiveFrom(p);
       const ended=category==="churned";
