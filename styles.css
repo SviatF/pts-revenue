@@ -966,3 +966,24 @@ body:before{
 #view-projects .project-tone-indigo{--card-accent:#a5b7ff;--card-rgb:119,139,243}
 #view-projects .project-tone-teal{--card-accent:#7de0da;--card-rgb:65,193,187}
 #view-projects .project-tone-peach{--card-accent:#ffb6a4;--card-rgb:233,134,110}
+
+
+/* Projects: selected-month portfolio filters */
+#view-projects .portfolio-filterbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:15px 0 8px;padding:10px 12px;background:#101217;border:1px solid #292d35;border-radius:13px}
+#view-projects .portfolio-filter-options{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+#view-projects .portfolio-filter{--filter-rgb:156,163,175;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:34px;padding:6px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a6aab4;font-size:11px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#view-projects .portfolio-filter[data-project-filter="active"]{--filter-rgb:111,221,165}
+#view-projects .portfolio-filter[data-project-filter="paused"]{--filter-rgb:240,193,106}
+#view-projects .portfolio-filter[data-project-filter="churned"]{--filter-rgb:237,135,153}
+#view-projects .portfolio-filter[data-project-filter="no-revenue"]{--filter-rgb:164,176,204}
+#view-projects .portfolio-filter[data-project-filter="all"]{--filter-rgb:184,167,255}
+#view-projects .portfolio-filter:hover{background:rgba(var(--filter-rgb),.07);color:#e8ebf0}
+#view-projects .portfolio-filter.selected{border-color:rgba(var(--filter-rgb),.32);background:rgba(var(--filter-rgb),.1);color:rgb(var(--filter-rgb))}
+#view-projects .portfolio-filter:focus-visible{outline:2px solid rgb(var(--filter-rgb));outline-offset:2px}
+#view-projects .portfolio-filter-dot{width:6px;height:6px;flex:none;border-radius:50%;background:rgb(var(--filter-rgb))}
+#view-projects .project-filter-count{display:inline-grid;place-items:center;min-width:19px;padding:2px 5px;border-radius:5px;background:rgba(var(--filter-rgb),.12);color:inherit;font-size:10px;font-variant-numeric:tabular-nums}
+#view-projects .portfolio-filter-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;font-size:10px;color:#9da3b0}
+#view-projects .portfolio-filter-summary strong{margin-left:4px;color:#f0f2f7;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#view-projects .status-pill.no-revenue:before{background:#a4b0cc}
+@media(max-width:650px){#view-projects .portfolio-filterbar{padding:9px;gap:9px}#view-projects .portfolio-filter-options{gap:4px}#view-projects .portfolio-filter{font-size:10px;gap:5px;padding:6px 7px}#view-projects .portfolio-filter-summary{width:100%;border-top:1px solid #292d35;padding-top:9px;justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){#view-projects .portfolio-filter{transition:none}}

@@ -8,7 +8,7 @@
   <title>PTS Finance</title>
   <link rel="icon" type="image/webp" href="./fav.webp" />
   <link rel="shortcut icon" href="./fav.webp" />
-  <link rel="stylesheet" href="./styles.css?v=20261214-project-cards-v3" />
+  <link rel="stylesheet" href="./styles.css?v=20261214-project-filters-v4" />
 </head>
 <body>
   <div class="ambient-layer" aria-hidden="true">
@@ -247,12 +247,6 @@
             <p>Revenue, payroll, margin and team economics for every client.</p>
           </div>
           <div class="toolbar-actions">
-            <select id="projectStatusFilter" class="select-control">
-              <option value="all">All projects</option>
-              <option value="active">Active</option>
-              <option value="paused">Paused</option>
-              <option value="churned">Ended collaboration</option>
-            </select>
             <button class="btn btn-primary" id="addProjectBtn">+ Add project</button>
           </div>
         </div>
@@ -264,6 +258,19 @@
           <article class="mini-stat"><span>Projects</span><strong id="projectCount">0</strong></article>
         </div>
 
+        <div class="portfolio-filterbar">
+          <div class="portfolio-filter-options" role="group" aria-label="Фільтр проєктів за вибраний місяць">
+            <button type="button" class="portfolio-filter selected" data-project-filter="active" aria-pressed="true"><i class="portfolio-filter-dot"></i>Активні з доходом <span class="project-filter-count">0</span></button>
+            <button type="button" class="portfolio-filter" data-project-filter="paused" aria-pressed="false"><i class="portfolio-filter-dot"></i>На паузі <span class="project-filter-count">0</span></button>
+            <button type="button" class="portfolio-filter" data-project-filter="churned" aria-pressed="false"><i class="portfolio-filter-dot"></i>Завершені <span class="project-filter-count">0</span></button>
+            <button type="button" class="portfolio-filter" data-project-filter="no-revenue" aria-pressed="false"><i class="portfolio-filter-dot"></i>Без доходу <span class="project-filter-count">0</span></button>
+            <button type="button" class="portfolio-filter" data-project-filter="all" aria-pressed="false">Усі проєкти <span class="project-filter-count">0</span></button>
+          </div>
+          <div class="portfolio-filter-summary" aria-live="polite">
+            <span>Показано <strong id="projectsVisibleCount">0 із 0</strong></span>
+            <span>Дохід вибраних <strong id="projectsVisibleRevenue">$0</strong></span>
+          </div>
+        </div>
         <div class="project-recovery-toolbar">
           <span>Проєкти</span>
           <div>
@@ -280,7 +287,7 @@
           <button class="btn btn-primary" data-open-project>+ Add project</button>
         </div>
         <div class="panel empty-state" id="projectsFilterEmpty" hidden>
-          <h3>Немає проєктів за вибраним фільтром</h3>
+          <h3 id="projectsFilterEmptyTitle">Немає проєктів за вибраним фільтром</h3><p>Виберіть інший статус або місяць.</p>
         </div>
       </section>
 
@@ -786,6 +793,6 @@
 
   <div class="toast" id="toast" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261214-project-cards-v3" defer></script>
+  <script src="./app.js?v=20261214-project-filters-v4" defer></script>
 </body>
 </html>

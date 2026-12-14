@@ -14,6 +14,7 @@
   const currentMonth = monthKey(now);
   let selectedMonth = currentMonth;
   let currentView = "overview";
+  let projectStatusFilter = "active";
   let selectedEmployeeId = "";
   let confirmAction = null;
   let pendingAssignmentRole = "";
@@ -557,13 +558,38 @@
     $("#sideRunRateDelta").textContent = "Annualized current MRR";
   }
 
+  // A project belongs to exactly one portfolio bucket in the selected month.
+  // Read the same monthly rows as the dashboard (including closed-month snapshots).
+  function portfolioProjectCategory(project, row, month, todayMonth, inactiveFrom) {
+    if (project.startMonth && month < project.startMonth) return "no-revenue";
+    if (inactiveFrom && month >= inactiveFrom) return "churned";
+    if (project.status === "paused" && (month >= todayMonth || !row || !(n(row.revenue)>0))) return "paused";
+    if (row && n(row.revenue)>0) return "active";
+    return "no-revenue";
+  }
+
   function renderProjects() {
-    const filter = $("#projectStatusFilter").value;
-    let projects = [...state.projects];
-    if (filter === "active") projects = projects.filter(p => activeForMonth(p, selectedMonth));
-    if (filter === "paused") projects = projects.filter(p => p.status === "paused");
-    if (filter === "churned") projects = projects.filter(p => p.inactiveFrom ? selectedMonth >= p.inactiveFrom : p.status === "churned");
     const activeRows = rowsForMonth(selectedMonth);
+    const rowByProject = new Map(activeRows.map(row=>[row.projectId,row]));
+    const allProjects = [...state.projects];
+    const categories = new Map(allProjects.map(p=>[p.id,portfolioProjectCategory(p,rowByProject.get(p.id),selectedMonth,currentMonth,inferredInactiveFrom(p))]));
+    const filter = projectStatusFilter;
+    const projects = allProjects.filter(p=>filter==="all" || categories.get(p.id)===filter);
+    const counts = {"all":allProjects.length,"active":0,"paused":0,"churned":0,"no-revenue":0};
+    for(const category of categories.values()) counts[category]++;
+    $("[data-project-filter]").forEach(btn=>{
+      const key=btn.dataset.projectFilter;
+      const isSelected=key===filter;
+      btn.classList.toggle("selected",isSelected);
+      btn.setAttribute("aria-pressed",String(isSelected));
+      const count=btn.querySelector(".project-filter-count");
+      if(count)count.textContent=String(counts[key]||0);
+    });
+    const visibleRevenue=projects.reduce((sum,p)=>sum+n(rowByProject.get(p.id)?.revenue),0);
+    $("#projectsVisibleCount").textContent=projects.length+" із "+allProjects.length;
+    $("#projectsVisibleRevenue").textContent=money.format(visibleRevenue);
+    const filterLabels={"active":"Активні з доходом","paused":"На паузі","churned":"Завершені","no-revenue":"Без доходу","all":"Усі проєкти"};
+    $("#projectsFilterEmptyTitle").textContent="Немає проєктів: "+filterLabels[filter];
     const m = agencyMetrics(selectedMonth);
     $("#projectMrr").textContent = money.format(m.revenue);
     $("#projectNet").textContent = money.format(m.net);
@@ -589,15 +615,18 @@
     };
     $("#projectsTable").innerHTML = projects.map(p => {
       const terms = settingsForProjectMonth(p, selectedMonth);
-      const savedRow = activeRows.find(row => row.projectId === p.id);
+      const savedRow = rowByProject.get(p.id);
       const source = savedRow || terms;
       const targetologists = normalizeTargetologists(source);
       const targetSalary = targetologists.reduce((sum,item)=>sum+n(item.salary),0);
       const e = savedRow || computeEconomics(terms.monthlyFee,targetSalary,terms.performancePct,terms.leadPct);
-      const ended = Boolean(p.inactiveFrom && selectedMonth >= p.inactiveFrom);
-      const ending = Boolean(p.inactiveFrom && selectedMonth < p.inactiveFrom);
-      const statusLabel = ended ? "ended" : (ending ? "ending" : p.status);
-      const statusSub = p.inactiveFrom ? '<span class="project-end-note">' + (ended ? 'Ended from ' : 'Ends from ') + esc(monthLabel(p.inactiveFrom)) + '</span>' : '';
+      const category=categories.get(p.id);
+      const inactiveFrom=inferredInactiveFrom(p);
+      const ended=category==="churned";
+      const ending=Boolean(inactiveFrom && selectedMonth<inactiveFrom && category==="active");
+      const statusLabel=ended?"ended":category==="paused"?"paused":ending?"ending":category==="active"?"active":"no-revenue";
+      const statusText=ended?"Завершено":category==="paused"?"На паузі":ending?"Завершується":category==="active"?"Активний":p.startMonth && selectedMonth<p.startMonth?"Заплановано":"Без доходу";
+      const statusSub = inactiveFrom ? '<span class="project-end-note">' + (ended ? 'Завершено з ' : 'Завершення з ') + esc(monthLabel(inactiveFrom)) + '</span>' : '';
       const roleLine = (role,id,salary) => id
         ? '<div class="project-compact-pay-row"><div class="project-pay-person"><span class="project-pay-role">ЗП: ' + esc(role) + '</span><strong>' + esc(getMember(id)?.name || "Спеціаліст видалений") + '</strong></div><b>' + amount(salary) + '</b></div>' : '';
       const roles = targetologists.map(t => roleLine("Таргетолог",t.memberId,t.salary)).join("")
@@ -606,7 +635,7 @@
       const margin = Math.max(0,Math.min(100,n(e.margin)));
       const tone = projectTone(p.id || p.name);
       return '<article class="project-compact-card project-tone-' + tone + '">'
-        + '<div class="project-compact-head"><span class="project-card-monogram" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="project-compact-title"><h3 title="' + esc(p.name) + '">' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusLabel) + '</span>' + statusSub + '</div>'
+        + '<div class="project-compact-head"><span class="project-card-monogram" aria-hidden="true">' + esc(initials(p.name)) + '</span><div class="project-compact-title"><h3 title="' + esc(p.name) + '">' + esc(p.name) + '</h3><span class="status-pill ' + esc(statusLabel) + '">' + esc(statusText) + '</span>' + statusSub + '</div>'
         + '<button type="button" class="small-icon-btn" data-edit-project="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">···</button></div>'
         + '<div class="project-compact-metrics"><div class="project-metric"><span class="project-metric-label">Основний чек</span>' + amountHTML(e.revenue) + '</div>'
         + '<div class="project-metric" title="Прибуток проєкту після його зарплат, до загальних витрат компанії"><span class="project-metric-label">Чиста прибутковість</span>' + amountHTML(e.agencyNet) + '</div></div>'
@@ -1531,7 +1560,10 @@
   $$('input[name="endCollaborationMode"]').forEach(r=>r.addEventListener("change",()=>{
     $$(".end-option").forEach(opt=>opt.classList.toggle("selected",$('input',opt)?.checked));
   }));
-  $("#projectStatusFilter").addEventListener("change",renderProjects);
+  $("[data-project-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+    projectStatusFilter=btn.dataset.projectFilter;
+    renderProjects();
+  }));
   $("#restoreDeletedProjectsBtn").addEventListener("click",restoreProjectTrash);
   $("#restoreProjectsInput").addEventListener("change",e=>{recoverProjectsFromBackup(e.target.files[0]);e.target.value="";});
   $("#addMemberBtn").addEventListener("click",()=>openMemberModal());
